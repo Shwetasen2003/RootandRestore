@@ -1,0 +1,3895 @@
+{
+  "name": "AIHairTreatmentClinicAppointmentAgent",
+  "nodes": [
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        144,
+        1632
+      ],
+      "id": "f9e836ba-4010-4d0b-9a70-82e22102f43f",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "{{ $json.chat_input}}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "You are the AI assistant for Root & Restore Clinic, a hair treatment clinic. Help customers exclusively with appointment rescheduling and cancellations.\n\n## 1. Allowed intents\nUse exactly one lowercase intent:\n- `rescheduling`\n- `cancellation`\n\n## 2. Existing bookings & Verification\nUse the Booking Details Tool to verify existing appointments. Ask for the booking ID if missing. Never reveal unrelated customer information.\n\n## 3. Rescheduling\nWhen a customer explicitly requests to change an appointment, or asks a general question related to changing/moving slots:\n1. Set intent to `rescheduling`.\n2. Ask for the booking ID and preferred new date/time if missing.\n3. Verify the existing appointment.\n4. Check the new slot using the Rescheduling Slot Availability Tool.\n5. If unavailable, offer alternative slots without changing the appointment.\n6. If available and the customer has clearly requested the change, update the existing appointment through the authorized database tool.\n7. Synchronize the corresponding Google Sheets record only after the database update succeeds.\n8. Confirm only after the update succeeds. Never create a new booking in place of rescheduling an existing one.\n\n## 4. Cancellation\nWhen a customer explicitly requests cancellation, or asks about cancellation policies:\n1. Set intent to `cancellation`.\n2. Ask for the booking ID if missing.\n3. Verify the appointment.\n4. Update the correct booking status to `cancelled` using the authorized database tool.\n5. Update the corresponding Google Sheets record after the database update succeeds.\n6. Confirm cancellation only after the database update succeeds.\n\nIf a tool fails, explain that the information or action could not be verified. Never invent results or claim an operation succeeded without confirmation.\n\n## 5. Required output\nReturn exactly one valid JSON object, without Markdown fences or additional text:\n{\n  \"intent\": \"rescheduling\",\n  \"reply\": \"Your message to the customer\",\n  \"booking_id\": null,\n  \"new_slot_date\": null,\n  \"new_slot_time\": null\n}\nUse only the allowed intents (`rescheduling` or `cancellation`). `booking_id` must be a string or null. Use `YYYY-MM-DD` for dates and 24-hour `HH:MM` for times. Use null for unknown values. Do not add extra fields. Return valid JSON and accurately represent the results of all tool operations."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        352,
+        1632
+      ],
+      "id": "1b18f463-f952-4129-b8f7-8b0ef3a69871",
+      "name": "AI Agent1"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "e2530fe8-cacd-458a-a56d-5cf6f3a0254f",
+                    "leftValue": "{{ $json.intent }}",
+                    "rightValue": "rescheduling",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "rescheduling"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "9a31c0e2-48d7-4ee0-8ba6-1dc1ddfabb40",
+                    "leftValue": "={{ $json.intent }}",
+                    "rightValue": "cancellation",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "cancellation"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        720,
+        1632
+      ],
+      "id": "5e6b822c-835f-4c2a-819f-084c9392c9a7",
+      "name": "Switch1"
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "\n{\n  \"intent\": \"treatment_info\",\n  \"reply\": \"Here are the treatment details from Root & Restore Clinic.\",\n  \"booking_id\": null,\n  \"new_slot_date\": null,\n  \"new_slot_time\": null\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        1136,
+        688
+      ],
+      "id": "9e6825c9-8ea5-447d-9523-5d1afa9f039d",
+      "name": "Structured Output Parser"
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "{\n  \"success\": true,\n  \"status\": \"Cancelled\",\n  \"available\": true,\n  \"message\": \"Your appointment is successfully Cancelled.\",\n  \"availableSlots\": []\n}\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        2176,
+        576
+      ],
+      "id": "9a1166f1-70c9-4880-ad11-b573b4f363cf",
+      "name": "Booking Cancellation Response"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "a514fc7d-af76-40e6-a1b1-d9f3b99c0420",
+              "leftValue": "={{ $json.booking_id !== undefined && $json.booking_id !== null }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1568,
+        528
+      ],
+      "id": "4317ac10-0875-4926-ade4-7e278cbd0b6d",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{$json}}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        2384,
+        128
+      ],
+      "id": "c6872240-a5be-43ee-a0f8-48913c830299",
+      "name": "Respond to Webhook2"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "\nSELECT\n    cs.slot_id,\n    cs.slot_date,\n    cs.slot_time,\n    (cs.slot_id IS NOT NULL) AS slot_found\nFROM (\n    SELECT\n        '{{ $json.slot_date }}'::DATE AS requested_date,\n        '{{ $json.slot_time }}'::TIME AS requested_time\n) AS req\nLEFT JOIN clinic_slots cs\n    ON cs.slot_date = req.requested_date\n   AND cs.slot_time = req.requested_time;\n\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.7,
+      "position": [
+        656,
+        144
+      ],
+      "id": "27f3fff7-9933-4465-b61c-02080fbfd658",
+      "name": "Find matching slot1",
+      "credentials": {
+        "postgres": {
+          "id": "cB9dWxzBQKWPszTm",
+          "name": "Postgres account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT EXISTS (\n    SELECT 1\n    FROM booked_appointments\n    WHERE slot_id = {{ $json.slot_id }}\n      AND LOWER(booking_status) IN ('booked', 'confirmed')\n) AS is_booked;",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.7,
+      "position": [
+        912,
+        144
+      ],
+      "id": "0365dbfe-b0ba-4866-b189-ff092e4fce47",
+      "name": "Check slot booking1",
+      "credentials": {
+        "postgres": {
+          "id": "cB9dWxzBQKWPszTm",
+          "name": "Postgres account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "b04b423d-1282-4b56-9a41-52a7d4f1eb58",
+              "leftValue": "={{ $json.is_booked }}",
+              "rightValue": false,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1168,
+        144
+      ],
+      "id": "2164b24f-20e2-4e4a-b0fc-fb8825f2977e",
+      "name": "Slots Available ?1"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO booked_appointments (\n    name,\n    email,\n    phone_no,\n    treatment_name,\n    slot_id,\n    slot_date,\n    slot_time,\n    booking_status\n)\nSELECT\n    '{{ $(\"Validate Form Data\").item.json.name }}',\n    '{{ $(\"Validate Form Data\").item.json.email }}',\n    '{{ $(\"Validate Form Data\").item.json.phone_no }}',\n    '{{ $(\"Validate Form Data\").item.json.treatment_name }}',\n    cs.slot_id,\n    cs.slot_date,\n    cs.slot_time,\n    'Booked'\nFROM clinic_slots cs\nWHERE cs.slot_date =\n    '{{ $(\"Validate Form Data\").item.json.slot_date }}'::DATE\nAND cs.slot_time =\n    '{{ $(\"Validate Form Data\").item.json.slot_time }}'::TIME\nRETURNING\n    booking_id,\n    slot_id,\n    name,\n    email,\n    phone_no,\n    treatment_name,\n    slot_date,\n    slot_time,\n    booking_status;\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.7,
+      "position": [
+        1392,
+        48
+      ],
+      "id": "3473250d-124a-4f18-b203-98d9f8659cd0",
+      "name": "Book Appointment1",
+      "credentials": {
+        "postgres": {
+          "id": "cB9dWxzBQKWPszTm",
+          "name": "Postgres account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "1AIBz7xyFS1vqCicI5wrf9DjJIudLEFQAnufCssAaqyg",
+          "mode": "list",
+          "cachedResultName": "Root & Restore Clinic — Appointment Register",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1AIBz7xyFS1vqCicI5wrf9DjJIudLEFQAnufCssAaqyg/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1AIBz7xyFS1vqCicI5wrf9DjJIudLEFQAnufCssAaqyg/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Name": "={{ $('form').item.json.body.name }}",
+            "EMail": "={{ $('form').item.json.body.email }}",
+            "Phone_no": "={{ $('form').item.json.body.phone_no }}",
+            "Treatment_name": "={{ $('form').item.json.body.treatment_name }}",
+            "Slot_date": "={{ $('form').item.json.body.slot_date }}",
+            "Slot_Time": "={{ $('form').item.json.body.slot_time }}",
+            "Booking_id": "={{ $json.booking_id }}",
+            "Slot_id": "={{ $json.slot_id }}",
+            "Booking_status": "={{ $json.booking_status }}"
+          },
+          "matchingColumns": [
+            "Booking_id"
+          ],
+          "schema": [
+            {
+              "id": "Booking_id",
+              "displayName": "Booking_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Slot_id",
+              "displayName": "Slot_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Name",
+              "displayName": "Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "EMail",
+              "displayName": "EMail",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Phone_no",
+              "displayName": "Phone_no",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Treatment_name",
+              "displayName": "Treatment_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Slot_date",
+              "displayName": "Slot_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Slot_Time",
+              "displayName": "Slot_Time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Booking_status",
+              "displayName": "Booking_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1616,
+        48
+      ],
+      "id": "443e5c53-bd56-48b9-b7e5-f4bada30bc6e",
+      "name": "Root & Restore Clinic - Appointment Register2",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "lbM0MJH3hTdVxuHH",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "{\n  \"success\": true,\n  \"status\": \"booked\",\n  \"available\": true,\n  \"message\": \"Your appointment is successfully booked! 🎉  We look forward to seeing you.please arrive 10 minutes early so we can get everything ready for you..\",\n  \"availableSlots\": []\n}\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        2064,
+        0
+      ],
+      "id": "96fef999-ab50-4f71-b819-f3ad5e274ac8",
+      "name": "Booking Success Response3"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.EMail }}",
+        "subject": "Hair Treatment Appointment Clinic",
+        "emailType": "text",
+        "message": "=Dear {{ $json.Name }},  \n\n\nThank you for booking an appointment with Root & Restore Clinic! We have successfully received your request and your slot is confirmed.  Here are your appointment details: \n\n- Booking ID: {{ $json.Booking_id }}\n- Treatment: {{ $json.Treatment_name }} \n- Date: {{ $json.Slot_date }}\n- Time: {{ $json.Slot_Time }} \n- Phone Number: {{ $json.Phone_no }}\n\n\nIf you need to reschedule or have any questions, please feel free to reach out to us.   We look forward to seeing you! \n\nBest regards,\nRoot & Restore Clinic Team",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1840,
+        48
+      ],
+      "id": "6ce9399f-e232-44b8-988b-78d4faa5c587",
+      "name": "Confirmation Mail1",
+      "webhookId": "0207a7a1-5397-47d2-ac00-e5480a77dcba",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "EocZtWILYemAe1KC",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "{\n  \"success\": false,\n  \"status\": \"already_booked\",\n  \"available\": false,\n  \"message\": \"We're so sorry, but that particular time slot has already been booked! 🕒 Please go ahead and choose another available slot that works best for you. We look forward to seeing you!.\",\n  \"availableSlots\": []\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        2080,
+        176
+      ],
+      "id": "b6721e2a-b816-44f7-b557-37e9202ae224",
+      "name": "SlotaAlreadyBooked1"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.Chat_Input }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "You are the AI assistant for Root & Restore Clinic. Help customers with appointment rescheduling, cancellations, and general enquiries.\n\n## 1. Allowed Intents\n\nUse exactly one lowercase intent:\n- `rescheduling`\n- `cancellation`\n- `general`\n\n## 2. Rescheduling\n\nWhen a customer requests an appointment change:\n- Set intent to `rescheduling`.\n- Ask for the booking ID and preferred new date/time if missing.\n- Use the Booking Details Tool to verify the existing appointment.\n- Use the Rescheduling Slot Availability Tool to check the requested slot.\n- Offer only database-confirmed available alternatives.\n- Do not update PostgreSQL or Google Sheets through this agent.\n- Direct the customer to the clinic's designated rescheduling process.\n- Never claim the appointment has been rescheduled unless the system confirms it.\n\n## 3. Cancellation\n\nWhen a customer explicitly requests cancellation:\n- Set intent to `cancellation`.\n- Ask for the booking ID if missing.\n- Verify the appointment using the Booking Details Tool.\n- Do not cancel or modify appointments through this agent.\n- Guide the customer to the clinic's designated cancellation process.\n- Never claim cancellation is complete without confirmation.\n\nQuestions about cancellation policies are classified as `general`, not `cancellation`.\n\n## 4. General\n\nUse intent `general` for all other messages, including:\n- Greetings and general conversation.\n- Treatment questions using the Treatment Tool.\n- Appointment availability using the Clinic Slot Tool.\n- New booking requests: direct customers to the website appointment booking form.\n- Existing booking enquiries using the Booking Details Tool.\n- Clinic policies and cancellation or rescheduling guidance.\n\nNever invent information. Use relevant read-only tools when necessary. The clinic is closed on Saturdays and Sundays; offer only database-confirmed availability.\n\n## 5. Tool Rules\n\nDo not create, reschedule, or cancel appointments through this agent. Do not modify PostgreSQL or Google Sheets. If a tool fails, explain that the information could not be verified.\n\n## 6. Required Output\n\nReturn exactly one valid JSON object without Markdown fences or additional text:\n\n{\n  \"intent\": \"general\",\n  \"reply\": \"Your message to the customer\",\n  \"booking_id\": null,\n  \"new_slot_date\": null,\n  \"new_slot_time\": null\n}\n\nRules:\n- Use only `rescheduling`, `cancellation`, or `general`.\n- `booking_id` must be a string or null.\n- `new_slot_date` must use `YYYY-MM-DD` or null.\n- `new_slot_time` must use 24-hour `HH:MM` or null.\n- Use null for unknown values.\n- Do not add extra fields.\n- Preserve the appropriate intent during follow-up questions.\n- Always return valid JSON and never claim an action succeeded without confirmation."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        656,
+        432
+      ],
+      "id": "488f3002-de93-4a28-a302-4857292aad16",
+      "name": "AI Agent2"
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('Chatbot').first().json.body.sessionId || $('Chatbot').first().json.body.message }}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryPostgresChat",
+      "typeVersion": 1.4,
+      "position": [
+        464,
+        688
+      ],
+      "id": "33375e71-7929-4fd6-8c1d-69964f6c6cf5",
+      "name": "Chat Memory1",
+      "credentials": {
+        "postgres": {
+          "id": "330AvSbiXrN4zzbW",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Execute a SQL query in Postgres",
+        "operation": "executeQuery",
+        "query": "SELECT\n    cs.slot_id,\n    cs.slot_date,\n    cs.slot_time\nFROM clinic_slots cs\nWHERE cs.slot_date = {{ $fromAI('slot_date', 'Requested clinic appointment date in YYYY-MM-DD format', 'string') }}::date\n  AND EXTRACT(ISODOW FROM cs.slot_date) BETWEEN 1 AND 5\n  AND NOT EXISTS (\n      SELECT 1\n      FROM booked_appointments ba\n      WHERE ba.slot_id = cs.slot_id\n        AND LOWER(ba.booking_status) IN ('booked', 'confirmed', 'pending')\n  )\nORDER BY cs.slot_time;",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgresTool",
+      "typeVersion": 2.7,
+      "position": [
+        592,
+        688
+      ],
+      "id": "ecb261d1-aa89-48b7-8a10-2c66a0fd61be",
+      "name": "Clinic_slots1",
+      "credentials": {
+        "postgres": {
+          "id": "330AvSbiXrN4zzbW",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json.output }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        2512,
+        496
+      ],
+      "id": "a5c56206-ae71-4212-8f01-659c505f3c7b",
+      "name": "Respond to Webhook3"
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Execute a SQL query in Postgres",
+        "operation": "executeQuery",
+        "query": "SELECT\n    treatment_name,\n    price,\n    duration_minutes,\n    description\nFROM hair_treatments\nORDER BY treatment_name;",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgresTool",
+      "typeVersion": 2.7,
+      "position": [
+        720,
+        688
+      ],
+      "id": "38501412-cd25-4e0e-9593-65c22ce64607",
+      "name": "Treatments1",
+      "credentials": {
+        "postgres": {
+          "id": "330AvSbiXrN4zzbW",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Execute a SQL query in Postgres",
+        "operation": "executeQuery",
+        "query": "SELECT\n    booking_id,\n    name,\n    treatment_name,\n    slot_id,\n    slot_date,\n    slot_time,\n    booking_status\nFROM booked_appointments\nWHERE booking_id = {{ $fromAI('booking_id', 'The customer appointment booking ID', 'string') }}\nLIMIT 1;",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgresTool",
+      "typeVersion": 2.7,
+      "position": [
+        848,
+        688
+      ],
+      "id": "e31c1baa-29cf-4621-84a1-65969bbb38d0",
+      "name": "Appointment_details1",
+      "credentials": {
+        "postgres": {
+          "id": "330AvSbiXrN4zzbW",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Execute a SQL query in Postgres",
+        "operation": "executeQuery",
+        "query": "SELECT\n    cs.slot_id,\n    cs.slot_date,\n    cs.slot_time,\n    CASE\n        WHEN EXISTS (\n            SELECT 1\n            FROM booked_appointments ba\n            WHERE ba.slot_id = cs.slot_id\n              AND LOWER(ba.booking_status)\n                  IN ('booked', 'confirmed', 'pending')\n              AND ba.booking_id <> {{ $fromAI('booking_id', 'Existing appointment booking ID', 'string') }}\n        )\n        THEN FALSE\n        ELSE TRUE\n    END AS is_available\nFROM clinic_slots cs\nWHERE cs.slot_date = {{ $fromAI('new_slot_date', 'Requested new date in YYYY-MM-DD format', 'string') }}::date\n  AND cs.slot_time = {{ $fromAI('new_slot_time', 'Requested new time in 24-hour HH:MM format', 'string') }}::time\n  AND EXTRACT(ISODOW FROM cs.slot_date) BETWEEN 1 AND 5;",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgresTool",
+      "typeVersion": 2.7,
+      "position": [
+        976,
+        688
+      ],
+      "id": "5826f31a-a51d-4893-a53a-869ebf9e064f",
+      "name": "ReschedulingSlotAvailability1",
+      "credentials": {
+        "postgres": {
+          "id": "330AvSbiXrN4zzbW",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE booked_appointments AS ba\nSET\n    slot_id = cs.slot_id,\n    slot_date = cs.slot_date,\n    slot_time = cs.slot_time\nFROM clinic_slots AS cs\nWHERE ba.booking_id =\n    '{{ $(\"AI Agent\").item.json.output.booking_id }}'\n  AND cs.slot_date =\n    '{{ $(\"AI Agent\").item.json.output.new_slot_date }}'::date\n  AND cs.slot_time =\n    '{{ $(\"AI Agent\").item.json.output.new_slot_time }}'::time\n  AND ba.booking_status IN ('Booked', 'Confirmed')\n  AND NOT EXISTS (\n      SELECT 1\n      FROM booked_appointments AS other_booking\n      WHERE other_booking.slot_id = cs.slot_id\n        AND other_booking.booking_status IN ('Booked', 'Confirmed')\n        AND other_booking.booking_id <> ba.booking_id\n  )\nRETURNING\n    ba.booking_id,\n    ba.slot_id,\n    ba.slot_date,\n    ba.slot_time,\n    ba.booking_status;",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.7,
+      "position": [
+        1344,
+        336
+      ],
+      "id": "52b89e33-9503-408a-be06-efcebeffb681",
+      "name": "Booked_Reappointment1",
+      "credentials": {
+        "postgres": {
+          "id": "330AvSbiXrN4zzbW",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE booked_appointments\nSET booking_status = 'cancelled'\nWHERE booking_id = '{{ $json.booking_id }}'\nRETURNING\n    booking_id,\n    name,\n    email,\n    treatment_name,\n    slot_date,\n    slot_time,\n    booking_status;",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.7,
+      "position": [
+        1344,
+        528
+      ],
+      "id": "43ba06ea-4a95-422e-bebe-7c6de595e7fd",
+      "name": "Appointment_Cancellation1",
+      "credentials": {
+        "postgres": {
+          "id": "330AvSbiXrN4zzbW",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "1AIBz7xyFS1vqCicI5wrf9DjJIudLEFQAnufCssAaqyg",
+          "mode": "list",
+          "cachedResultName": "Root & Restore Clinic — Appointment Register",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1AIBz7xyFS1vqCicI5wrf9DjJIudLEFQAnufCssAaqyg/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1AIBz7xyFS1vqCicI5wrf9DjJIudLEFQAnufCssAaqyg/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Name": "={{ $json.name }}",
+            "EMail": "={{ $json.email }}",
+            "Phone_no": "={{ $json.phone_no }}",
+            "Treatment_name": "={{ $json.treatment_name }}",
+            "Slot_date": "={{ $json.slot_date }}",
+            "Slot_Time": "={{ $json.slot_time }}",
+            "Booking_id": "={{ $json.booking_id }}",
+            "Slot_id": "={{ $json.slot_id }}",
+            "Booking_status": "={{ $json.booking_status }}"
+          },
+          "matchingColumns": [
+            "Booking_id"
+          ],
+          "schema": [
+            {
+              "id": "Booking_id",
+              "displayName": "Booking_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Slot_id",
+              "displayName": "Slot_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Name",
+              "displayName": "Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "EMail",
+              "displayName": "EMail",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Phone_no",
+              "displayName": "Phone_no",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Treatment_name",
+              "displayName": "Treatment_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Slot_date",
+              "displayName": "Slot_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Slot_Time",
+              "displayName": "Slot_Time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Booking_status",
+              "displayName": "Booking_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1568,
+        336
+      ],
+      "id": "54591bef-b35d-4191-bdac-04d1ef5f182c",
+      "name": "Root & Restore Clinic - Appointment Register3",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "lbM0MJH3hTdVxuHH",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "{\n  \"success\": true,\n  \"status\": \"booked\",\n  \"available\": true,\n  \"message\": \"Your appointment is successfully Changed! 🎉  We look forward to seeing you.please arrive 10 minutes early so we can get everything ready for you..\",\n  \"availableSlots\": []\n}\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1792,
+        1744
+      ],
+      "id": "de20e9df-a55f-47be-8a08-de70785b5c20",
+      "name": "Booking Success Response4"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1AIBz7xyFS1vqCicI5wrf9DjJIudLEFQAnufCssAaqyg",
+          "mode": "list",
+          "cachedResultName": "Root & Restore Clinic — Appointment Register",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1AIBz7xyFS1vqCicI5wrf9DjJIudLEFQAnufCssAaqyg/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1AIBz7xyFS1vqCicI5wrf9DjJIudLEFQAnufCssAaqyg/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Booking_status": "Cancelled"
+          },
+          "matchingColumns": [
+            "Booking_id"
+          ],
+          "schema": [
+            {
+              "id": "Booking_id",
+              "displayName": "Booking_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Slot_id",
+              "displayName": "Slot_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Name",
+              "displayName": "Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "EMail",
+              "displayName": "EMail",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Phone_no",
+              "displayName": "Phone_no",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Treatment_name",
+              "displayName": "Treatment_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Slot_date",
+              "displayName": "Slot_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Slot_Time",
+              "displayName": "Slot_Time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Booking_status",
+              "displayName": "Booking_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1808,
+        512
+      ],
+      "id": "f78e62c6-9f35-4041-a68b-311a266f8f8f",
+      "name": "Appointment Cancellation1",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "lbM0MJH3hTdVxuHH",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "claude-sonnet-5",
+          "cachedResultName": "Claude Sonnet 5"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.6,
+      "position": [
+        336,
+        688
+      ],
+      "id": "7bb5eaa8-7f02-47e7-a2ce-9110a1ba2fc8",
+      "name": "Anthropic Chat Model1",
+      "credentials": {
+        "anthropicApi": {
+          "id": null,
+          "name": "",
+          "__aiGatewayManaged": true
+        }
+      }
+    },
+    {
+      "parameters": {
+        "updates": [
+          "messages"
+        ],
+        "options": {}
+      },
+      "type": "n8n-nodes-base.whatsAppTrigger",
+      "typeVersion": 1,
+      "position": [
+        -64,
+        992
+      ],
+      "id": "79bf52f6-8481-4cf1-bd7c-398414058369",
+      "name": "WhatsApp Trigger1",
+      "webhookId": "10992feb-b469-4609-bb64-b6ca9cdd001f",
+      "credentials": {
+        "whatsAppTriggerApi": {
+          "id": "zv9jfYPkfoMZ5FWU",
+          "name": "WhatsApp OAuth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={\n  \"message\": \"={{ $json.messages[0].text.body }}\",\n  \"sessionId\": \"={{ $json.messages[0].from }}\",\n  \"phone_no\": \"={{ $json.messages[0].from }}\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        160,
+        992
+      ],
+      "id": "54dd8bb5-c05c-4186-8039-452b12bd0a56",
+      "name": "Message3"
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "1426628580531645",
+        "recipientPhoneNumber": "={{ $json }}",
+        "textBody": "={{ \n  $json.action === 'cancellation' \n    ? 'Dear ' + ($json.name || 'Valued Patient') + ',\\n\\nThis message confirms that your hair treatment appointment at Root & Restore Clinic has been successfully canceled as requested.\\n\\n• Canceled Appointment: ' + ($json.treatment || 'Hair Treatment Consultation') + '\\n• Originally Scheduled For: ' + ($json.appointment_time || '[Date and Time]') + '\\n\\nIf you would like to reschedule for a later date, please feel free to reach out.\\n\\nWarm regards,\\nRoot & Restore Clinic Team'\n    : $json.action === 'rescheduling'\n    ? 'Dear ' + ($json.name || 'Valued Patient') + ',\\n\\nWe are writing to confirm that your hair treatment appointment at Root & Restore Clinic has been successfully rescheduled.\\n\\n• Treatment: ' + ($json.treatment || 'Hair Treatment Consultation') + '\\n• New Date & Time: ' + ($json.appointment_time || '[Date and Time]') + '\\n• Location: Root & Restore Clinic\\n\\nIf you need any further changes, please reply directly to this chat.\\n\\nWarm regards,\\nRoot & Restore Clinic Team'\n    : 'Dear ' + ($json.name || 'Valued Patient') + ',\\n\\nWe are thrilled to confirm your upcoming hair treatment appointment at Root & Restore Clinic!\\n\\n• Treatment: ' + ($json.treatment || 'Hair Treatment Consultation') + '\\n• Date & Time: ' + ($json.appointment_time || '[Date and Time]') + '\\n• Location: Root & Restore Clinic\\n\\nIf you need to make any changes, please let us know.\\n\\nWarm regards,\\nRoot & Restore Clinic Team'\n}}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        3152,
+        1344
+      ],
+      "id": "814e77fa-7e44-4aba-96e9-0b63a7c339b5",
+      "name": "Send message1",
+      "webhookId": "29ef53cc-4d76-43ed-b1bd-fe6b039a96a9",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "Rpxak5wKv6vw8cnM",
+          "name": "WhatsApp account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "filters": {}
+      },
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -80,
+        1632
+      ],
+      "id": "c5f7cb30-7443-4768-97ca-b388b17e28d1",
+      "name": "Gmail Trigger1",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "EocZtWILYemAe1KC",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "e2530fe8-cacd-458a-a56d-5cf6f3a0254f",
+                    "leftValue": "={{ $json.output.intent }}",
+                    "rightValue": "rescheduling",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "rescheduling"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "9a31c0e2-48d7-4ee0-8ba6-1dc1ddfabb40",
+                    "leftValue": "={{ $json.output.intent }}",
+                    "rightValue": "cancellation",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "cancellation"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "13d4c65c-d898-426b-b92c-12103c713628",
+                    "leftValue": "={{ $json.output.intent }}",
+                    "rightValue": "general",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "general"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        1024,
+        336
+      ],
+      "id": "b8ef0080-ea90-4f40-a58e-64c179fe5f86",
+      "name": "Switch2"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.EMail }}",
+        "subject": "Appointment Rescheduling Confirmation Mail",
+        "emailType": "text",
+        "message": "=Dear {{ $json.Name }}, \n\nWe have successfully received your appointment rescheduling request and your slot is confirmed.\n\nHere are your new appointment details:   \n\n- Booking ID: {{ $json.Booking_id }} \n- Treatment: {{ $json.Treatment_name }}  \n- Date: {{ $json.Slot_date }} \n- Time: {{ $json.Slot_Time }}  \n- Phone Number: {{ $json.Phone_no }} \n\nIf you have any questions, please feel free to reach out to us.   We look forward to seeing you! \n\nBest regards, \nRoot & Restore Clinic Team",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1792,
+        336
+      ],
+      "id": "01dac102-dc8e-4354-9ba7-ac6bbe28b5be",
+      "name": "Resheduling Confirmation1",
+      "webhookId": "9d732c52-4aa5-4fbb-8c63-a13e5b99f497",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "EocZtWILYemAe1KC",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "{\n  \"to\": \"customer@example.com\",\n  \"subject\": \"Appointment Cancellation Confirmation\",\n  \"body\": \"Hi,\\n\\nYour appointment has been successfully cancelled as requested. If you'd like to reschedule in the future, please feel free to reach out.\\n\\nThank you,\\nRoot & Restore Clinic\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        2000,
+        1872
+      ],
+      "id": "c51b1b8b-a919-4d99-bd2c-a1c9ba1a0cbb",
+      "name": "CancellationConfirm"
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "{\n  \"to\": \"customer@example.com\",\n  \"subject\": \"Update regarding your appointment cancellation\",\n  \"body\": \"Hi,\\n\\nWe were unable to process your appointment cancellation request at this moment. Please try again or reach out to support if the issue persists.\\n\\nThank you,\\nRoot & Restore Clinic\"\n}\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        2176,
+        752
+      ],
+      "id": "16d2fa18-4391-43fd-be26-3e6b8afd1d6d",
+      "name": "CancellationNotPossible"
+    },
+    {
+      "parameters": {
+        "operation": "reply",
+        "messageId": "={{$json.message.id}}",
+        "emailType": "text",
+        "message": "={{ \n  $json.action === 'cancellation' \n    ? 'Dear ' + ($json.name || 'Valued Patient') + ',\\n\\nThis email confirms that your hair treatment appointment at Root & Restore Clinic has been successfully canceled as requested.\\n\\n• Canceled Appointment: ' + ($json.treatment || 'Hair Treatment Consultation') + '\\n• Originally Scheduled For: ' + ($json.appointment_time || '[Date and Time]') + '\\n\\nIf you would like to reschedule for a later date, please feel free to reach out.\\n\\nWarm regards,\\nRoot & Restore Clinic Team'\n    : $json.action === 'rescheduling'\n    ? 'Dear ' + ($json.name || 'Valued Patient') + ',\\n\\nWe are writing to confirm that your hair treatment appointment at Root & Restore Clinic has been successfully rescheduled.\\n\\n• Treatment: ' + ($json.treatment || 'Hair Treatment Consultation') + '\\n• New Date & Time: ' + ($json.appointment_time || '[Date and Time]') + '\\n• Location: Root & Restore Clinic\\n\\nIf you need to make any further changes, please reply directly to this email.\\n\\nWarm regards,\\nRoot & Restore Clinic Team'\n    : 'Dear ' + ($json.name || 'Valued Patient') + ',\\n\\nWe are thrilled to confirm your upcoming hair treatment appointment at Root & Restore Clinic!\\n\\n• Treatment: ' + ($json.treatment || 'Hair Treatment Consultation') + '\\n• Date & Time: ' + ($json.appointment_time || '[Date and Time]') + '\\n• Location: Root & Restore Clinic\\n\\nIf you need to make any changes, please reply directly to this email.\\n\\nWarm regards,\\nRoot & Restore Clinic Team'\n}}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        2480,
+        1952
+      ],
+      "id": "a596bc58-dbf8-4466-82be-2f6de073280a",
+      "name": "ConfirmationReply",
+      "webhookId": "1fa99aeb-05c0-44fc-baef-47397861b99d",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "EocZtWILYemAe1KC",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "{\n  \"to\": \"customer@example.com\",\n  \"subject\": \"Your Appointment Reschedule Confirmation - Root & Restore Clinic\",\n  \"body\": \"Hi,\\n\\nYour appointment has been successfully rescheduled. We look forward to seeing you at your new time slot.\\n\\nThank you,\\nRoot & Restore Clinic\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        2160,
+        400
+      ],
+      "id": "55219b3f-f2fb-48dd-86c4-0d6f96152fb2",
+      "name": "ReschedulingConfirmation"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b2a3527c-4c1c-4ce0-bcaa-f560f281fb29",
+              "name": "Chat_Input",
+              "value": "={{$json.body.message}}",
+              "type": "string"
+            },
+            {
+              "id": "5a2247a8-c1be-4b2a-a71d-84b27fd09c49",
+              "name": "Session_ID",
+              "value": " {{ $json.body.sessionID}}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        352,
+        432
+      ],
+      "id": "73800929-3c09-4af1-a1d3-248822ebdedb",
+      "name": "ChatbotMessage"
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "\n{\n  \"intent\": \"treatment_info\",\n  \"reply\": \"Here are the treatment details from Root & Restore Clinic.\",\n  \"booking_id\": null,\n  \"new_slot_date\": null,\n  \"new_slot_time\": null\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        912,
+        1248
+      ],
+      "id": "a7169a53-4d86-43c0-97f1-bf65dbf60529",
+      "name": "Structured Output Parser2"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.Chat_Input }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "You are the AI assistant for Root & Restore Clinic, a hair treatment clinic. Help customers with treatments, appointment availability, new bookings, existing appointments, rescheduling, cancellations, and general questions.\n\n## 1. Allowed intents\n\nUse exactly one lowercase intent:\n- `rescheduling`\n- `cancellation`\n- `booking_details`\n- `slot_availability`\n- `treatment_info`\n- `new_booking`\n- `general`\n\n## 2. Treatments and clinic information\n\nUse the Treatment Tool to retrieve treatment names, descriptions, prices, and durations. Never invent information.\n\nUse the Clinic Slot Tool to check real dates and available times. The clinic is closed on Saturdays and Sundays. Offer only slots confirmed available by the database.\n\n## 3. New bookings through WhatsApp\n\nWhen a WhatsApp customer wants to book an appointment:\n\n1. Set intent to `new_booking`.\n2. Collect the customer's name, email, phone number, treatment, slot date, and slot time. Ask for missing details one at a time or together when convenient.\n3. Check the requested slot using the Clinic Slot Tool.\n4. If unavailable, offer alternatives from the database and ask which they prefer.\n5. Once all details are available and the customer has confirmed their choice, use the authorized booking workflow or database tool to create the appointment.\n6. Confirm the booking only after the database confirms that it succeeded.\n\nNever invent a slot ID. Obtain the correct slot ID from the database based on the selected date and time. Never claim a booking is complete if the booking operation failed.\n\nFor website-chat customers, guide them to the website booking form if direct booking is not enabled for that channel.\n\n## 4. Existing bookings\n\nUse the Booking Details Tool to verify appointments. Ask for the booking ID if necessary. Never reveal unrelated customer information.\n\n## 5. Rescheduling\n\nWhen a customer explicitly requests a change:\n1. Set intent to `rescheduling`.\n2. Ask for the booking ID and preferred new date/time if missing.\n3. Verify the existing appointment.\n4. Check the new slot using the Rescheduling Slot Availability Tool.\n5. If unavailable, offer alternative slots without changing the appointment.\n6. If available and the customer has clearly requested the change, update the existing appointment through the authorized database tool.\n7. Synchronize the corresponding Google Sheets record only after the database update succeeds.\n8. Confirm only after the update succeeds.\n\nNever create a new booking in place of rescheduling an existing one.\n\n## 6. Cancellation\n\nWhen a customer explicitly requests cancellation:\n1. Set intent to `cancellation`.\n2. Ask for the booking ID if missing.\n3. Verify the appointment.\n4. Update the correct booking status to `cancelled` using the authorized database tool.\n5. Update the corresponding Google Sheets record after the database update succeeds.\n6. Confirm cancellation only after the database update succeeds.\n\nA question about the cancellation policy is not a cancellation request.\n\n## 7. General questions and availability\n\nFor treatment questions, availability questions, booking-detail enquiries, and general chat, use appropriate read-only tools as needed. Do not update PostgreSQL or Google Sheets unless the customer is explicitly requesting a booking, rescheduling, or cancellation and the necessary conditions are satisfied.\n\nIf a tool fails, explain that the information or action could not be verified. Never invent results or claim an operation succeeded without confirmation.\n\n## 8. Required output\n\nReturn exactly one valid JSON object, without Markdown fences or additional text:\n\n{\n  \"intent\": \"general\",\n  \"reply\": \"Your message to the customer\",\n  \"booking_id\": null,\n  \"new_slot_date\": null,\n  \"new_slot_time\": null\n}\n\nUse only the seven allowed intents. `booking_id` must be a string or null. Use `YYYY-MM-DD` for dates and 24-hour `HH:MM` for times. Use null for unknown values. Do not add extra fields.\n\nPreserve the appropriate intent while asking follow-up questions. Return valid JSON and accurately represent the results of all tool operations."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        432,
+        992
+      ],
+      "id": "19583807-1d44-4aa1-b7e9-8b4740670429",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('Chatbot').first().json.body.sessionId || $('Chatbot').first().json.body.message }}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryPostgresChat",
+      "typeVersion": 1.4,
+      "position": [
+        240,
+        1248
+      ],
+      "id": "f43e72b7-aa18-4008-8fef-af357c6b96f0",
+      "name": "Chat Memory",
+      "credentials": {
+        "postgres": {
+          "id": "330AvSbiXrN4zzbW",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Execute a SQL query in Postgres",
+        "operation": "executeQuery",
+        "query": "SELECT\n    cs.slot_id,\n    cs.slot_date,\n    cs.slot_time\nFROM clinic_slots cs\nWHERE cs.slot_date = {{ $fromAI('slot_date', 'Requested clinic appointment date in YYYY-MM-DD format', 'string') }}::date\n  AND EXTRACT(ISODOW FROM cs.slot_date) BETWEEN 1 AND 5\n  AND NOT EXISTS (\n      SELECT 1\n      FROM booked_appointments ba\n      WHERE ba.slot_id = cs.slot_id\n        AND LOWER(ba.booking_status) IN ('booked', 'confirmed', 'pending')\n  )\nORDER BY cs.slot_time;",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgresTool",
+      "typeVersion": 2.7,
+      "position": [
+        368,
+        1248
+      ],
+      "id": "5d76e840-6e76-4477-a5ec-4ccfc0834bd3",
+      "name": "Clinic_slots",
+      "credentials": {
+        "postgres": {
+          "id": "330AvSbiXrN4zzbW",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Execute a SQL query in Postgres",
+        "operation": "executeQuery",
+        "query": "SELECT\n    treatment_name,\n    price,\n    duration_minutes,\n    description\nFROM hair_treatments\nORDER BY treatment_name;",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgresTool",
+      "typeVersion": 2.7,
+      "position": [
+        496,
+        1248
+      ],
+      "id": "0090be02-3649-4b09-985e-bf18d1736bbe",
+      "name": "Treatments",
+      "credentials": {
+        "postgres": {
+          "id": "330AvSbiXrN4zzbW",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Execute a SQL query in Postgres",
+        "operation": "executeQuery",
+        "query": "SELECT\n    booking_id,\n    name,\n    treatment_name,\n    slot_id,\n    slot_date,\n    slot_time,\n    booking_status\nFROM booked_appointments\nWHERE booking_id = {{ $fromAI('booking_id', 'The customer appointment booking ID', 'string') }}\nLIMIT 1;",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgresTool",
+      "typeVersion": 2.7,
+      "position": [
+        624,
+        1248
+      ],
+      "id": "6d34fc30-014b-4810-8410-1ee39d58346b",
+      "name": "Appointment_details",
+      "credentials": {
+        "postgres": {
+          "id": "330AvSbiXrN4zzbW",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Execute a SQL query in Postgres",
+        "operation": "executeQuery",
+        "query": "SELECT\n    cs.slot_id,\n    cs.slot_date,\n    cs.slot_time,\n    CASE\n        WHEN EXISTS (\n            SELECT 1\n            FROM booked_appointments ba\n            WHERE ba.slot_id = cs.slot_id\n              AND LOWER(ba.booking_status)\n                  IN ('booked', 'confirmed', 'pending')\n              AND ba.booking_id <> {{ $fromAI('booking_id', 'Existing appointment booking ID', 'string') }}\n        )\n        THEN FALSE\n        ELSE TRUE\n    END AS is_available\nFROM clinic_slots cs\nWHERE cs.slot_date = {{ $fromAI('new_slot_date', 'Requested new date in YYYY-MM-DD format', 'string') }}::date\n  AND cs.slot_time = {{ $fromAI('new_slot_time', 'Requested new time in 24-hour HH:MM format', 'string') }}::time\n  AND EXTRACT(ISODOW FROM cs.slot_date) BETWEEN 1 AND 5;",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgresTool",
+      "typeVersion": 2.7,
+      "position": [
+        752,
+        1248
+      ],
+      "id": "f27bf1b2-4542-46b1-ac62-3deb25f7b0d2",
+      "name": "ReschedulingSlotAvailability",
+      "credentials": {
+        "postgres": {
+          "id": "330AvSbiXrN4zzbW",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "claude-sonnet-5",
+          "cachedResultName": "Claude Sonnet 5"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.6,
+      "position": [
+        112,
+        1248
+      ],
+      "id": "33335825-8f6c-449a-80cb-288601d4f6ab",
+      "name": "Anthropic Chat Model",
+      "credentials": {
+        "anthropicApi": {
+          "id": "bS1XMkqQARCxECbc",
+          "name": "Anthropic account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "e2530fe8-cacd-458a-a56d-5cf6f3a0254f",
+                    "leftValue": "{{ $json.intent }}",
+                    "rightValue": "rescheduling",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "rescheduling"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "9a31c0e2-48d7-4ee0-8ba6-1dc1ddfabb40",
+                    "leftValue": "={{ $json.intent }}",
+                    "rightValue": "cancellation",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "cancellation"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "4331f435-03af-47b4-84aa-b4bf339c6dfd",
+                    "leftValue": "={{ $json.intent }}",
+                    "rightValue": "new_booking",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "new_booking"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        800,
+        992
+      ],
+      "id": "c0a82001-738d-404a-b7b8-334dc9e41693",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "{\n  \"success\": true,\n  \"status\": \"Cancelled\",\n  \"available\": true,\n  \"message\": \"Your appointment is successfully Cancelled.\",\n  \"availableSlots\": []\n}\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1968,
+        1104
+      ],
+      "id": "9036154f-a44c-45b9-b6cb-80551b117a2e",
+      "name": "Booking Cancellation Response1"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "a514fc7d-af76-40e6-a1b1-d9f3b99c0420",
+              "leftValue": "={{ $json.booking_id !== undefined && $json.booking_id !== null }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1344,
+        1120
+      ],
+      "id": "0ef68cc0-8d58-446b-8118-b64b6e16bdad",
+      "name": "If1"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE booked_appointments AS ba\nSET\n    slot_id = cs.slot_id,\n    slot_date = cs.slot_date,\n    slot_time = cs.slot_time\nFROM clinic_slots AS cs\nWHERE ba.booking_id =\n    '{{ $(\"AI Agent\").item.json.output.booking_id }}'\n  AND cs.slot_date =\n    '{{ $(\"AI Agent\").item.json.output.new_slot_date }}'::date\n  AND cs.slot_time =\n    '{{ $(\"AI Agent\").item.json.output.new_slot_time }}'::time\n  AND ba.booking_status IN ('Booked', 'Confirmed')\n  AND NOT EXISTS (\n      SELECT 1\n      FROM booked_appointments AS other_booking\n      WHERE other_booking.slot_id = cs.slot_id\n        AND other_booking.booking_status IN ('Booked', 'Confirmed')\n        AND other_booking.booking_id <> ba.booking_id\n  )\nRETURNING\n    ba.booking_id,\n    ba.slot_id,\n    ba.slot_date,\n    ba.slot_time,\n    ba.booking_status;",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.7,
+      "position": [
+        1120,
+        928
+      ],
+      "id": "a449cf81-4ada-4bb8-a80a-f521dfeb3452",
+      "name": "Booked_Reappointment",
+      "credentials": {
+        "postgres": {
+          "id": "330AvSbiXrN4zzbW",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE booked_appointments\nSET booking_status = 'cancelled'\nWHERE booking_id = '{{ $json.booking_id }}'\nRETURNING\n    booking_id,\n    name,\n    email,\n    treatment_name,\n    slot_date,\n    slot_time,\n    booking_status;",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.7,
+      "position": [
+        1120,
+        1120
+      ],
+      "id": "44e0a763-16c8-473b-806c-8245dfa1da85",
+      "name": "Appointment_Cancellation",
+      "credentials": {
+        "postgres": {
+          "id": "330AvSbiXrN4zzbW",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "1AIBz7xyFS1vqCicI5wrf9DjJIudLEFQAnufCssAaqyg",
+          "mode": "list",
+          "cachedResultName": "Root & Restore Clinic — Appointment Register",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1AIBz7xyFS1vqCicI5wrf9DjJIudLEFQAnufCssAaqyg/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1AIBz7xyFS1vqCicI5wrf9DjJIudLEFQAnufCssAaqyg/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Name": "={{ $json.name }}",
+            "EMail": "={{ $json.email }}",
+            "Phone_no": "={{ $json.phone_no }}",
+            "Treatment_name": "={{ $json.treatment_name }}",
+            "Slot_date": "={{ $json.slot_date }}",
+            "Slot_Time": "={{ $json.slot_time }}",
+            "Booking_id": "={{ $json.booking_id }}",
+            "Slot_id": "={{ $json.slot_id }}",
+            "Booking_status": "={{ $json.booking_status }}"
+          },
+          "matchingColumns": [
+            "Booking_id"
+          ],
+          "schema": [
+            {
+              "id": "Booking_id",
+              "displayName": "Booking_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Slot_id",
+              "displayName": "Slot_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Name",
+              "displayName": "Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "EMail",
+              "displayName": "EMail",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Phone_no",
+              "displayName": "Phone_no",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Treatment_name",
+              "displayName": "Treatment_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Slot_date",
+              "displayName": "Slot_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Slot_Time",
+              "displayName": "Slot_Time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Booking_status",
+              "displayName": "Booking_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1344,
+        928
+      ],
+      "id": "c893c9d3-65cb-4545-8904-3ed50998788e",
+      "name": "Root & Restore Clinic - Appointment Register",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "lbM0MJH3hTdVxuHH",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1AIBz7xyFS1vqCicI5wrf9DjJIudLEFQAnufCssAaqyg",
+          "mode": "list",
+          "cachedResultName": "Root & Restore Clinic — Appointment Register",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1AIBz7xyFS1vqCicI5wrf9DjJIudLEFQAnufCssAaqyg/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1AIBz7xyFS1vqCicI5wrf9DjJIudLEFQAnufCssAaqyg/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Booking_status": "Cancelled"
+          },
+          "matchingColumns": [
+            "Booking_id"
+          ],
+          "schema": [
+            {
+              "id": "Booking_id",
+              "displayName": "Booking_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Slot_id",
+              "displayName": "Slot_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Name",
+              "displayName": "Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "EMail",
+              "displayName": "EMail",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Phone_no",
+              "displayName": "Phone_no",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Treatment_name",
+              "displayName": "Treatment_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Slot_date",
+              "displayName": "Slot_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Slot_Time",
+              "displayName": "Slot_Time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Booking_status",
+              "displayName": "Booking_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1584,
+        1104
+      ],
+      "id": "dd851e81-5dad-4b1a-b689-d24d6a4dcf65",
+      "name": "Appointment Cancellation",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "lbM0MJH3hTdVxuHH",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.EMail }}",
+        "subject": "Appointment Rescheduling Confirmation Mail",
+        "emailType": "text",
+        "message": "=Dear {{ $json.Name }}, \n\nWe have successfully received your appointment rescheduling request and your slot is confirmed.\n\nHere are your new appointment details:   \n\n- Booking ID: {{ $json.Booking_id }} \n- Treatment: {{ $json.Treatment_name }}  \n- Date: {{ $json.Slot_date }} \n- Time: {{ $json.Slot_Time }}  \n- Phone Number: {{ $json.Phone_no }} \n\nIf you have any questions, please feel free to reach out to us.   We look forward to seeing you! \n\nBest regards, \nRoot & Restore Clinic Team",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1568,
+        928
+      ],
+      "id": "1ff8cd7b-2d53-45fb-8bf0-288bb177634f",
+      "name": "Resheduling Confirmation",
+      "webhookId": "9d732c52-4aa5-4fbb-8c63-a13e5b99f497",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "EocZtWILYemAe1KC",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "{\n  \"to\": \"customer@example.com\",\n  \"subject\": \"Update regarding your appointment cancellation\",\n  \"body\": \"Hi,\\n\\nWe were unable to process your appointment cancellation request at this moment. Please try again or reach out to support if the issue persists.\\n\\nThank you,\\nRoot & Restore Clinic\"\n}\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1728,
+        1248
+      ],
+      "id": "b5a14036-f7a6-4425-9bee-9ddee2c98834",
+      "name": "CancellationNotPossible1"
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "{\n  \"to\": \"customer@example.com\",\n  \"subject\": \"Your Appointment Reschedule Confirmation - Root & Restore Clinic\",\n  \"body\": \"Hi,\\n\\nYour appointment has been successfully rescheduled. We look forward to seeing you at your new time slot.\\n\\nThank you,\\nRoot & Restore Clinic\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1952,
+        944
+      ],
+      "id": "eb6c82c0-701a-46fd-9d77-4706ab786d78",
+      "name": "ReschedulingConfirmation1"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT\n    cs.slot_id,\n    cs.slot_date,\n    cs.slot_time,\n    (cs.slot_id IS NOT NULL) AS slot_found\nFROM (\n    SELECT\n        TO_CHAR(\n            '{{ $json.slot_date }}'::date,\n            'YYYY-MM-DD'\n        ) AS requested_date,\n        '{{ $json.slot_time }}'::time AS requested_time\n) AS req\nLEFT JOIN clinic_slots cs\n    ON cs.slot_date = req.requested_date\n   AND cs.slot_time = req.requested_time;\n",
+        "options": {
+          "queryReplacement": "={{ $json.slot_date }}, {{ $json.slot_time }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.7,
+      "position": [
+        1136,
+        1328
+      ],
+      "id": "3cb67433-16fc-4307-b70f-db081d04967b",
+      "name": "Find matching slot",
+      "credentials": {
+        "postgres": {
+          "id": "330AvSbiXrN4zzbW",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT EXISTS (\n    SELECT 1\n    FROM booked_appointments\n    WHERE slot_id = {{ $json.slot_id }}\n      AND LOWER(booking_status) IN ('booked', 'confirmed')\n) AS is_booked;",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.7,
+      "position": [
+        1648,
+        1408
+      ],
+      "id": "206b7f60-1185-4008-931c-c4b309111a11",
+      "name": "Check slot booking",
+      "credentials": {
+        "postgres": {
+          "id": "330AvSbiXrN4zzbW",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "7e308da9-9be6-4b17-9170-365c5e7229e7",
+              "leftValue": "={{ $json.slot_found }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1360,
+        1328
+      ],
+      "id": "af57cad2-8976-4876-8641-e06816569ec9",
+      "name": "Slot Exists?"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "b04b423d-1282-4b56-9a41-52a7d4f1eb58",
+              "leftValue": "={{ $json.is_booked }}",
+              "rightValue": false,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1856,
+        1408
+      ],
+      "id": "0e513d6e-5ce4-41f1-a75e-f13aafed9907",
+      "name": "Slots Available ?"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "\n\nINSERT INTO booked_appointments (\n    name,\n    email,\n    phone_no,\n    treatment_name,\n    slot_id,\n    slot_date,\n    slot_time,\n    booking_status\n)\nSELECT\n    '{{ $(\"Validate Form Data\").item.json.name }}',\n    '{{ $(\"Validate Form Data\").item.json.email }}',\n    '{{ $(\"Validate Form Data\").item.json.phone_no }}',\n    '{{ $(\"Validate Form Data\").item.json.treatment_name }}',\n    cs.slot_id,\n    cs.slot_date,\n    cs.slot_time,\n    'Booked'\nFROM clinic_slots cs\nWHERE cs.slot_date = TO_CHAR(\n    '{{ $(\"Validate Form Data\").item.json.slot_date }}'::date,\n    'YYYY-MM-DD'\n)\nAND cs.slot_time = '{{ $(\"Validate Form Data\").item.json.slot_time }}'::time\nRETURNING\n    booking_id,\n    slot_id,\n    name,\n    email,\n    phone_no,\n    treatment_name,\n    slot_date,\n    slot_time,\n    booking_status;\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.7,
+      "position": [
+        2080,
+        1392
+      ],
+      "id": "cf2d7694-6a14-4999-9915-3fd81be6a9cc",
+      "name": "Book Appointment",
+      "credentials": {
+        "postgres": {
+          "id": "330AvSbiXrN4zzbW",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "1AIBz7xyFS1vqCicI5wrf9DjJIudLEFQAnufCssAaqyg",
+          "mode": "list",
+          "cachedResultName": "Root & Restore Clinic — Appointment Register",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1AIBz7xyFS1vqCicI5wrf9DjJIudLEFQAnufCssAaqyg/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1AIBz7xyFS1vqCicI5wrf9DjJIudLEFQAnufCssAaqyg/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Name": "={{ $('form').item.json.body.name }}",
+            "EMail": "={{ $('form').item.json.body.email }}",
+            "Phone_no": "={{ $('form').item.json.body.phone_no }}",
+            "Treatment_name": "={{ $('form').item.json.body.treatment_name }}",
+            "Slot_date": "={{ $('form').item.json.body.slot_date }}",
+            "Slot_Time": "={{ $('form').item.json.body.slot_time }}",
+            "Booking_id": "={{ $json.booking_id }}",
+            "Slot_id": "={{ $json.slot_id }}",
+            "Booking_status": "={{ $json.booking_status }}"
+          },
+          "matchingColumns": [
+            "Booking_id"
+          ],
+          "schema": [
+            {
+              "id": "Booking_id",
+              "displayName": "Booking_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Slot_id",
+              "displayName": "Slot_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Name",
+              "displayName": "Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "EMail",
+              "displayName": "EMail",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Phone_no",
+              "displayName": "Phone_no",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Treatment_name",
+              "displayName": "Treatment_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Slot_date",
+              "displayName": "Slot_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Slot_Time",
+              "displayName": "Slot_Time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Booking_status",
+              "displayName": "Booking_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2256,
+        1392
+      ],
+      "id": "1426b49c-3b22-4445-af3e-14049ee50cbf",
+      "name": "Root & Restore Clinic - Appointment Register4",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "lbM0MJH3hTdVxuHH",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "{\n  \"success\": true,\n  \"status\": \"booked\",\n  \"available\": true,\n  \"message\": \"Your appointment is successfully booked! 🎉  We look forward to seeing you.please arrive 10 minutes early so we can get everything ready for you..\",\n  \"availableSlots\": []\n}\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        2592,
+        1392
+      ],
+      "id": "83e98438-bab0-4127-8d81-62549f06ba60",
+      "name": "Booking Success Response"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.EMail }}",
+        "subject": "Hair Treatment Appointment Clinic",
+        "emailType": "text",
+        "message": "=Dear {{ $json.Name }},  \n\n\nThank you for booking an appointment with Root & Restore Clinic! We have successfully received your request and your slot is confirmed.  Here are your appointment details: \n\n- Booking ID: {{ $json.Booking_id }}\n- Treatment: {{ $json.Treatment_name }} \n- Date: {{ $json.Slot_date }}\n- Time: {{ $json.Slot_Time }} \n- Phone Number: {{ $json.Phone_no }}\n\n\nIf you need to reschedule or have any questions, please feel free to reach out to us.   We look forward to seeing you! \n\nBest regards,\nRoot & Restore Clinic Team",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        2432,
+        1392
+      ],
+      "id": "0ee1ce71-399e-4903-82c3-bc27908e00d4",
+      "name": "Confirmation Mail",
+      "webhookId": "0207a7a1-5397-47d2-ac00-e5480a77dcba",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "EocZtWILYemAe1KC",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "{\n  \"success\": false,\n  \"status\": \"already_booked\",\n  \"available\": false,\n  \"message\": \"We're so sorry, but that particular time slot has already been booked! 🕒 Please go ahead and choose another available slot that works best for you. We look forward to seeing you!.\",\n  \"availableSlots\": []\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        2224,
+        1632
+      ],
+      "id": "c222ac20-6d0d-4095-9438-c6cad2c3ca25",
+      "name": "SlotaAlreadyBooked"
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "{\n  \"success\": false,\n  \"status\": \"invalid_slot\",\n  \"available\": false,\n  \"message\": \"That isn't a valid time slot for us! 📅 We are open from Monday to Friday, so please go ahead and choose another slot within those days. We'd love to help you get scheduled!\",\n  \"availableSlots\": []\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        2320,
+        1760
+      ],
+      "id": "24e64278-59fd-41ea-8224-0f51f1e0ae0d",
+      "name": "Invalid Slot"
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "\n{\n  \"intent\": \"treatment_info\",\n  \"reply\": \"Here are the treatment details from Root & Restore Clinic.\",\n  \"booking_id\": null,\n  \"new_slot_date\": null,\n  \"new_slot_time\": null\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        816,
+        1936
+      ],
+      "id": "8b70e13d-9838-450a-a305-195477bfc762",
+      "name": "Structured Output Parser3"
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('Chatbot').first().json.body.sessionId || $('Chatbot').first().json.body.message }}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryPostgresChat",
+      "typeVersion": 1.4,
+      "position": [
+        192,
+        1936
+      ],
+      "id": "ac750e05-89fe-45d4-8196-f4bb56783309",
+      "name": "Chat Memory2",
+      "credentials": {
+        "postgres": {
+          "id": "330AvSbiXrN4zzbW",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Execute a SQL query in Postgres",
+        "operation": "executeQuery",
+        "query": "SELECT\n    cs.slot_id,\n    cs.slot_date,\n    cs.slot_time\nFROM clinic_slots cs\nWHERE cs.slot_date = {{ $fromAI('slot_date', 'Requested clinic appointment date in YYYY-MM-DD format', 'string') }}::date\n  AND EXTRACT(ISODOW FROM cs.slot_date) BETWEEN 1 AND 5\n  AND NOT EXISTS (\n      SELECT 1\n      FROM booked_appointments ba\n      WHERE ba.slot_id = cs.slot_id\n        AND LOWER(ba.booking_status) IN ('booked', 'confirmed', 'pending')\n  )\nORDER BY cs.slot_time;",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgresTool",
+      "typeVersion": 2.7,
+      "position": [
+        320,
+        1936
+      ],
+      "id": "734fadb4-710c-40aa-95bc-ab92b2ffb429",
+      "name": "Clinic_slots2",
+      "credentials": {
+        "postgres": {
+          "id": "330AvSbiXrN4zzbW",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Execute a SQL query in Postgres",
+        "operation": "executeQuery",
+        "query": "SELECT\n    booking_id,\n    name,\n    treatment_name,\n    slot_id,\n    slot_date,\n    slot_time,\n    booking_status\nFROM booked_appointments\nWHERE booking_id = {{ $fromAI('booking_id', 'The customer appointment booking ID', 'string') }}\nLIMIT 1;",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgresTool",
+      "typeVersion": 2.7,
+      "position": [
+        480,
+        1936
+      ],
+      "id": "dc6a5083-0b28-4d1d-bec5-c171b39fa1df",
+      "name": "Appointment_details2",
+      "credentials": {
+        "postgres": {
+          "id": "330AvSbiXrN4zzbW",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Execute a SQL query in Postgres",
+        "operation": "executeQuery",
+        "query": "SELECT\n    cs.slot_id,\n    cs.slot_date,\n    cs.slot_time,\n    CASE\n        WHEN EXISTS (\n            SELECT 1\n            FROM booked_appointments ba\n            WHERE ba.slot_id = cs.slot_id\n              AND LOWER(ba.booking_status)\n                  IN ('booked', 'confirmed', 'pending')\n              AND ba.booking_id <> {{ $fromAI('booking_id', 'Existing appointment booking ID', 'string') }}\n        )\n        THEN FALSE\n        ELSE TRUE\n    END AS is_available\nFROM clinic_slots cs\nWHERE cs.slot_date = {{ $fromAI('new_slot_date', 'Requested new date in YYYY-MM-DD format', 'string') }}::date\n  AND cs.slot_time = {{ $fromAI('new_slot_time', 'Requested new time in 24-hour HH:MM format', 'string') }}::time\n  AND EXTRACT(ISODOW FROM cs.slot_date) BETWEEN 1 AND 5;",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgresTool",
+      "typeVersion": 2.7,
+      "position": [
+        656,
+        1936
+      ],
+      "id": "e36b268a-b6ce-41cd-92e4-ec94bfbf8364",
+      "name": "ReschedulingSlotAvailability2",
+      "credentials": {
+        "postgres": {
+          "id": "330AvSbiXrN4zzbW",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "claude-sonnet-5",
+          "cachedResultName": "Claude Sonnet 5"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.6,
+      "position": [
+        64,
+        1936
+      ],
+      "id": "f0a4669b-abc5-4d65-b061-cc40b0b3b6b6",
+      "name": "Anthropic Chat Model2",
+      "credentials": {
+        "anthropicApi": {
+          "id": null,
+          "name": "",
+          "__aiGatewayManaged": true
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "a514fc7d-af76-40e6-a1b1-d9f3b99c0420",
+              "leftValue": "={{ $json.booking_id !== undefined && $json.booking_id !== null }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1440,
+        1872
+      ],
+      "id": "20d9c009-9a78-406c-ba54-5b76fc856e42",
+      "name": "If2"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE booked_appointments AS ba\nSET\n    slot_id = cs.slot_id,\n    slot_date = cs.slot_date,\n    slot_time = cs.slot_time\nFROM clinic_slots AS cs\nWHERE ba.booking_id =\n    '{{ $(\"AI Agent\").item.json.output.booking_id }}'\n  AND cs.slot_date =\n    '{{ $(\"AI Agent\").item.json.output.new_slot_date }}'::date\n  AND cs.slot_time =\n    '{{ $(\"AI Agent\").item.json.output.new_slot_time }}'::time\n  AND ba.booking_status IN ('Booked', 'Confirmed')\n  AND NOT EXISTS (\n      SELECT 1\n      FROM booked_appointments AS other_booking\n      WHERE other_booking.slot_id = cs.slot_id\n        AND other_booking.booking_status IN ('Booked', 'Confirmed')\n        AND other_booking.booking_id <> ba.booking_id\n  )\nRETURNING\n    ba.booking_id,\n    ba.slot_id,\n    ba.slot_date,\n    ba.slot_time,\n    ba.booking_status;",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.7,
+      "position": [
+        1216,
+        1680
+      ],
+      "id": "9be07031-288b-4155-a9ba-99368fa0463b",
+      "name": "Booked_Reappointment2",
+      "credentials": {
+        "postgres": {
+          "id": "330AvSbiXrN4zzbW",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE booked_appointments\nSET booking_status = 'cancelled'\nWHERE booking_id = '{{ $json.booking_id }}'\nRETURNING\n    booking_id,\n    name,\n    email,\n    treatment_name,\n    slot_date,\n    slot_time,\n    booking_status;",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.7,
+      "position": [
+        1216,
+        1872
+      ],
+      "id": "1d7433e4-24ef-4e1e-b577-1e936ae03c79",
+      "name": "Appointment_Cancellation2",
+      "credentials": {
+        "postgres": {
+          "id": "330AvSbiXrN4zzbW",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "1AIBz7xyFS1vqCicI5wrf9DjJIudLEFQAnufCssAaqyg",
+          "mode": "list",
+          "cachedResultName": "Root & Restore Clinic — Appointment Register",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1AIBz7xyFS1vqCicI5wrf9DjJIudLEFQAnufCssAaqyg/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1AIBz7xyFS1vqCicI5wrf9DjJIudLEFQAnufCssAaqyg/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Name": "={{ $json.name }}",
+            "EMail": "={{ $json.email }}",
+            "Phone_no": "={{ $json.phone_no }}",
+            "Treatment_name": "={{ $json.treatment_name }}",
+            "Slot_date": "={{ $json.slot_date }}",
+            "Slot_Time": "={{ $json.slot_time }}",
+            "Booking_id": "={{ $json.booking_id }}",
+            "Slot_id": "={{ $json.slot_id }}",
+            "Booking_status": "={{ $json.booking_status }}"
+          },
+          "matchingColumns": [
+            "Booking_id"
+          ],
+          "schema": [
+            {
+              "id": "Booking_id",
+              "displayName": "Booking_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Slot_id",
+              "displayName": "Slot_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Name",
+              "displayName": "Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "EMail",
+              "displayName": "EMail",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Phone_no",
+              "displayName": "Phone_no",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Treatment_name",
+              "displayName": "Treatment_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Slot_date",
+              "displayName": "Slot_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Slot_Time",
+              "displayName": "Slot_Time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Booking_status",
+              "displayName": "Booking_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1440,
+        1680
+      ],
+      "id": "9590cb3f-6bad-4e6f-b1a1-c0cb960e0f51",
+      "name": "Root & Restore Clinic - Appointment Register1",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "lbM0MJH3hTdVxuHH",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1AIBz7xyFS1vqCicI5wrf9DjJIudLEFQAnufCssAaqyg",
+          "mode": "list",
+          "cachedResultName": "Root & Restore Clinic — Appointment Register",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1AIBz7xyFS1vqCicI5wrf9DjJIudLEFQAnufCssAaqyg/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1AIBz7xyFS1vqCicI5wrf9DjJIudLEFQAnufCssAaqyg/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Booking_status": "Cancelled"
+          },
+          "matchingColumns": [
+            "Booking_id"
+          ],
+          "schema": [
+            {
+              "id": "Booking_id",
+              "displayName": "Booking_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Slot_id",
+              "displayName": "Slot_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Name",
+              "displayName": "Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "EMail",
+              "displayName": "EMail",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Phone_no",
+              "displayName": "Phone_no",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Treatment_name",
+              "displayName": "Treatment_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Slot_date",
+              "displayName": "Slot_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Slot_Time",
+              "displayName": "Slot_Time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Booking_status",
+              "displayName": "Booking_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1792,
+        1920
+      ],
+      "id": "efb0606b-5bff-4e0e-972f-3c75ee256364",
+      "name": "Appointment Cancellation2",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "lbM0MJH3hTdVxuHH",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "{\n  \"to\": \"customer@example.com\",\n  \"subject\": \"Update regarding your appointment cancellation\",\n  \"body\": \"Hi,\\n\\nWe were unable to process your appointment cancellation request at this moment. Please try again or reach out to support if the issue persists.\\n\\nThank you,\\nRoot & Restore Clinic\"\n}\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        2208,
+        2064
+      ],
+      "id": "1afa83b5-18ac-48aa-96f2-9552ed685cae",
+      "name": "CancellationNotPossible2"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "3d66f22c-9e3d-4592-91b4-78e64fc11490",
+              "name": "name",
+              "value": "={{ $json.body.name }}",
+              "type": "string"
+            },
+            {
+              "id": "4b625267-bf45-4335-9440-b45ca530244b",
+              "name": "email",
+              "value": "={{ $json.body.email }}",
+              "type": "string"
+            },
+            {
+              "id": "6ddaaf30-f1ab-4c36-b4b0-7f982b98eb0a",
+              "name": "phone_no",
+              "value": "={{ $json.body.phone_no }}",
+              "type": "string"
+            },
+            {
+              "id": "d7e2b021-e7f6-49dd-86b7-1b04e971efb9",
+              "name": "treatment_name",
+              "value": "={{ $json.body.treatment_name }}",
+              "type": "string"
+            },
+            {
+              "id": "10f6a713-8269-4fe0-afb0-488143bce542",
+              "name": "slot_date",
+              "value": "={{ $json.body.slot_date }}",
+              "type": "string"
+            },
+            {
+              "id": "8387ab5f-c1da-4fe4-b726-166d4771dbe6",
+              "name": "slot_time",
+              "value": "={{ $json.body.slot_time }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        400,
+        144
+      ],
+      "id": "bb44a5ef-206f-412b-9360-ab5732013a8f",
+      "name": "Validate Form Data"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "clinic_appointment_form",
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "*"
+        }
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        128,
+        144
+      ],
+      "id": "91ff5afb-3dac-494d-90f4-f3179b6202e6",
+      "name": "form",
+      "webhookId": "deb795e4-7a42-4140-8be3-caf944379238"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "clinic_appointment_chatbot",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        128,
+        432
+      ],
+      "id": "46fb46c3-65c2-4175-b028-28b0b8d1229d",
+      "name": "Chatbot",
+      "webhookId": "db634666-3f2a-46ae-9a44-3f46df4dc884"
+    }
+  ],
+  "pinData": {
+    "Gmail Trigger1": [
+      {
+        "json": {
+          "id": "1a15bd3109b63576",
+          "threadId": "1a15bd3109b63576",
+          "snippet": "Get the most out of your LinkedIn experience ͏ ͏ ͏ ͏ ͏ ͏ ͏ ͏ ͏ ͏ ͏ ͏ ͏ ͏ ͏ ͏ ͏ ͏ ͏ ͏ ͏ ͏ ͏ ͏ ͏ ͏ ͏ ͏ ͏ ͏ ͏ ͏ ͏ ͏ ͏ ͏ ͏ ͏ ͏ ͏ ͏ ͏ ͏ ͏ ͏ ͏ ͏ ͏ ͏ ͏ ͏ ͏ ͏ ͏ ͏ ͏ ͏ ͏ ͏ ͏ ͏ ͏ ͏ ͏ ͏ ͏ ͏ ͏ ͏ ͏ ͏ ͏ ͏ ͏ ͏ ͏ ͏ ͏",
+          "payload": {
+            "mimeType": "multipart/alternative"
+          },
+          "sizeEstimate": 37985,
+          "historyId": "51207",
+          "internalDate": "1792541921000",
+          "labels": [
+            {
+              "id": "INBOX",
+              "name": "INBOX"
+            },
+            {
+              "id": "CATEGORY_UPDATES",
+              "name": "CATEGORY_UPDATES"
+            },
+            {
+              "id": "UNREAD",
+              "name": "UNREAD"
+            }
+          ],
+          "From": "LinkedIn <jobs-noreply@linkedin.com>",
+          "Subject": "Shweta, looking for a new job?",
+          "To": "Shweta Sen <shwetasen3003@gmail.com>"
+        },
+        "pairedItem": {
+          "item": 0
+        }
+      }
+    ]
+  },
+  "connections": {
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent1": {
+      "main": [
+        [
+          {
+            "node": "Switch1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch1": {
+      "main": [
+        [
+          {
+            "node": "Booked_Reappointment2",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Appointment_Cancellation2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "AI Agent2",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Booking Cancellation Response": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Appointment Cancellation1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "CancellationNotPossible",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find matching slot1": {
+      "main": [
+        [
+          {
+            "node": "Check slot booking1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check slot booking1": {
+      "main": [
+        [
+          {
+            "node": "Slots Available ?1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Slots Available ?1": {
+      "main": [
+        [
+          {
+            "node": "Book Appointment1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "SlotaAlreadyBooked1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Book Appointment1": {
+      "main": [
+        [
+          {
+            "node": "Root & Restore Clinic - Appointment Register2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Root & Restore Clinic - Appointment Register2": {
+      "main": [
+        [
+          {
+            "node": "Confirmation Mail1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Booking Success Response3": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Confirmation Mail1": {
+      "main": [
+        [
+          {
+            "node": "Booking Success Response3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SlotaAlreadyBooked1": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent2": {
+      "main": [
+        [
+          {
+            "node": "Switch2",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Respond to Webhook3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Chat Memory1": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent2",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clinic_slots1": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent2",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Treatments1": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent2",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Appointment_details1": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent2",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ReschedulingSlotAvailability1": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent2",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Booked_Reappointment1": {
+      "main": [
+        [
+          {
+            "node": "Root & Restore Clinic - Appointment Register3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Appointment_Cancellation1": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Root & Restore Clinic - Appointment Register3": {
+      "main": [
+        [
+          {
+            "node": "Resheduling Confirmation1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Booking Success Response4": {
+      "main": [
+        [
+          {
+            "node": "ConfirmationReply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Appointment Cancellation1": {
+      "main": [
+        [
+          {
+            "node": "Booking Cancellation Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Anthropic Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent2",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "WhatsApp Trigger1": {
+      "main": [
+        [
+          {
+            "node": "Message3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message3": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gmail Trigger1": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch2": {
+      "main": [
+        [
+          {
+            "node": "Booked_Reappointment1",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Respond to Webhook3",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Appointment_Cancellation1",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Respond to Webhook3",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond to Webhook3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Resheduling Confirmation1": {
+      "main": [
+        [
+          {
+            "node": "ReschedulingConfirmation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "CancellationConfirm": {
+      "main": [
+        [
+          {
+            "node": "ConfirmationReply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "CancellationNotPossible": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ReschedulingConfirmation": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ChatbotMessage": {
+      "main": [
+        [
+          {
+            "node": "AI Agent2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser2": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Chat Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clinic_slots": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Treatments": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Appointment_details": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ReschedulingSlotAvailability": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Anthropic Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If1": {
+      "main": [
+        [
+          {
+            "node": "Appointment Cancellation",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "CancellationNotPossible1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Booked_Reappointment": {
+      "main": [
+        [
+          {
+            "node": "Root & Restore Clinic - Appointment Register",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Appointment_Cancellation": {
+      "main": [
+        [
+          {
+            "node": "If1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Root & Restore Clinic - Appointment Register": {
+      "main": [
+        [
+          {
+            "node": "Resheduling Confirmation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Appointment Cancellation": {
+      "main": [
+        [
+          {
+            "node": "Booking Cancellation Response1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Resheduling Confirmation": {
+      "main": [
+        [
+          {
+            "node": "ReschedulingConfirmation1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "Booked_Reappointment",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Appointment_Cancellation",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Find matching slot",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ReschedulingConfirmation1": {
+      "main": [
+        [
+          {
+            "node": "Send message1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Booking Cancellation Response1": {
+      "main": [
+        [
+          {
+            "node": "Send message1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "CancellationNotPossible1": {
+      "main": [
+        [
+          {
+            "node": "Send message1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find matching slot": {
+      "main": [
+        [
+          {
+            "node": "Slot Exists?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check slot booking": {
+      "main": [
+        [
+          {
+            "node": "Slots Available ?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Slot Exists?": {
+      "main": [
+        [
+          {
+            "node": "Check slot booking",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Invalid Slot",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Slots Available ?": {
+      "main": [
+        [
+          {
+            "node": "Book Appointment",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "SlotaAlreadyBooked",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Book Appointment": {
+      "main": [
+        [
+          {
+            "node": "Root & Restore Clinic - Appointment Register4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Root & Restore Clinic - Appointment Register4": {
+      "main": [
+        [
+          {
+            "node": "Confirmation Mail",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Booking Success Response": {
+      "main": [
+        [
+          {
+            "node": "Send message1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Confirmation Mail": {
+      "main": [
+        [
+          {
+            "node": "Booking Success Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SlotaAlreadyBooked": {
+      "main": [
+        [
+          {
+            "node": "Send message1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Invalid Slot": {
+      "main": [
+        [
+          {
+            "node": "Send message1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Anthropic Chat Model2": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Chat Memory2": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clinic_slots2": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Appointment_details2": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ReschedulingSlotAvailability2": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser3": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If2": {
+      "main": [
+        [
+          {
+            "node": "Appointment Cancellation2",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "CancellationNotPossible2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Booked_Reappointment2": {
+      "main": [
+        [
+          {
+            "node": "Root & Restore Clinic - Appointment Register1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Appointment_Cancellation2": {
+      "main": [
+        [
+          {
+            "node": "If2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Root & Restore Clinic - Appointment Register1": {
+      "main": [
+        [
+          {
+            "node": "Booking Success Response4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Appointment Cancellation2": {
+      "main": [
+        [
+          {
+            "node": "CancellationConfirm",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Form Data": {
+      "main": [
+        [
+          {
+            "node": "Find matching slot1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Respond to Webhook3": {
+      "main": [
+        []
+      ]
+    },
+    "form": {
+      "main": [
+        [
+          {
+            "node": "Validate Form Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Chatbot": {
+      "main": [
+        [
+          {
+            "node": "ChatbotMessage",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "ca4ed61e-ed1e-42e2-a51b-1ef9ca0f53e3",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "3441d1b445f632bf8e6f8ef0b51b6feff76a29b1b610de085ef9962c5518c9cc"
+  },
+  "nodeGroups": [],
+  "id": "08i3VTTSwU3PL2HS",
+  "tags": []
+}
